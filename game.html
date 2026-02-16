@@ -1,0 +1,1763 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jetpack Platformer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            background: #1a1a2e;
+            font-family: 'Arial', sans-serif;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+        }
+        
+        #gameCanvas {
+            border: 4px solid #333;
+            box-shadow: 0 0 20px rgba(0,0,0,0.5);
+            cursor: crosshair;
+        }
+        
+        #ui {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: rgba(0,0,0,0.8);
+            color: white;
+            padding: 15px;
+            border-radius: 10px;
+            font-size: 18px;
+            z-index: 10;
+        }
+        
+        #gameOver {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0,0,0,0.9);
+            color: white;
+            padding: 40px;
+            border-radius: 20px;
+            text-align: center;
+            display: none;
+            z-index: 100;
+        }
+        
+        #gameOver h1 {
+            font-size: 48px;
+            margin-bottom: 20px;
+        }
+        
+        #gameOver button {
+            padding: 15px 30px;
+            font-size: 20px;
+            background: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            margin-top: 20px;
+        }
+        
+        #gameOver button:hover {
+            background: #45a049;
+        }
+        
+        .coin {
+            color: #FFD700;
+            font-weight: bold;
+        }
+        
+        #controls {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0,0,0,0.8);
+            color: white;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            z-index: 10;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <div id="ui">
+        <div style="font-size: 24px; margin-bottom: 10px;">🎮 Lygis: <span id="level">1</span></div>
+        <div>❤️ Gyvybės: <span id="health">3</span></div>
+        <div>💰 Pinigai: <span class="coin" id="money">0</span></div>
+        <div>🎯 Taškai: <span id="score">0</span></div>
+        <div>📏 Atstumas: <span id="distance">0</span>m</div>
+        <div style="margin-top: 10px; font-size: 14px; opacity: 0.9;">
+            <div>🪙 <span id="coinCount">0</span> | ⭐ <span id="starCount">0</span> | 💎 <span id="diamondCount">0</span></div>
+        </div>
+        <div id="boneStatus" style="display: none; margin-top: 10px; padding: 10px; background: rgba(255, 215, 0, 0.3); border-radius: 5px; font-weight: bold;">
+            🦴 Šunys tavo pusėje! <span id="boneTime">30</span>s
+        </div>
+    </div>
+    
+    <div id="gameOver">
+        <h1>😵 ŽAIDIMAS BAIGTAS!</h1>
+        <p>Pasiektas lygis: <span id="finalLevel">1</span></p>
+        <p>Taškai: <span id="finalScore">0</span></p>
+        <p>Pinigai: <span id="finalMoney">0</span>💰</p>
+        <p>Atstumas: <span id="finalDistance">0</span>m</p>
+        <div style="margin-top: 20px; font-size: 18px;">
+            <p>Surinkta:</p>
+            <p>🪙 Monetų: <span id="finalCoins">0</span></p>
+            <p>⭐ Žvaigždučių: <span id="finalStars">0</span></p>
+            <p>💎 Deimantų: <span id="finalDiamonds">0</span></p>
+        </div>
+        <button onclick="location.reload()">🔄 Žaisti iš naujo</button>
+        <p style="margin-top: 20px; font-size: 16px; opacity: 0.8;">arba spausk <strong>SPACE</strong> / <strong>F</strong></p>
+    </div>
+    
+    <div id="levelComplete" style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: rgba(0, 200, 0, 0.95); color: white; padding: 40px; border-radius: 20px; text-align: center; display: none; z-index: 100;">
+        <h1 style="font-size: 48px; margin-bottom: 20px;">🎉 LYGIS UŽBAIGTAS!</h1>
+        <p style="font-size: 24px;">Lygis <span id="completedLevel">1</span> įveiktas!</p>
+        <div style="margin: 20px 0; font-size: 18px;">
+            <p>Šiame lygyje surinkai:</p>
+            <p>🪙 <span id="levelCoins">0</span> monetų | ⭐ <span id="levelStars">0</span> žvaigždučių | 💎 <span id="levelDiamonds">0</span> deimantų</p>
+        </div>
+        <p style="font-size: 20px; margin-top: 20px;">Pereiname į lygį <span id="nextLevel">2</span>...</p>
+        <p style="font-size: 18px; margin-top: 10px;">Priešų bus daugiau! 😈</p>
+        <p style="font-size: 20px; margin-top: 20px; font-weight: bold;">Spausk <span style="background: rgba(255,255,255,0.3); padding: 5px 10px; border-radius: 5px;">SPACE</span> arba <span style="background: rgba(255,255,255,0.3); padding: 5px 10px; border-radius: 5px;">F</span></p>
+    </div>
+    
+    <canvas id="gameCanvas"></canvas>
+    
+    <div id="controls">
+        <div><strong>Valdymas:</strong></div>
+        <div>← → arba A/D: Judėjimas | ↑ arba W: Šuolis | SPACE: Jetpack | F: Šaudymas</div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        canvas.width = 1200;
+        canvas.height = 700;
+        
+        // Žaidimo būsena
+        const game = {
+            money: 0,
+            score: 0,
+            health: 3,
+            maxHealth: 3,
+            distance: 0,
+            currentWeapon: 'apple',
+            gravity: 0.6,
+            groundY: 550,
+            ceilingY: 50, // Viršutinė riba
+            worldWidth: 8000,
+            level: 1,
+            levelComplete: false,
+            gameOver: false,
+            invincible: false,
+            invincibleTimer: 0,
+            hasBone: false, // Ar turi kaulą
+            boneTimer: 0, // Kaulo efekto laikas
+            coinsCollected: 0, // Surinktos monetos
+            starsCollected: 0, // Surinktos žvaigždutės
+            diamondsCollected: 0 // Surinkti deimantai
+        };
+        
+        // Kamera
+        const camera = {
+            x: 0,
+            y: 0,
+            targetX: 0,
+            smoothness: 0.1
+        };
+        
+        // Žaidėjas
+        const player = {
+            x: 200,
+            y: game.groundY - 60,
+            width: 40,
+            height: 60,
+            velocityX: 0,
+            velocityY: 0,
+            speed: 6,
+            jumpPower: 15,
+            jetpackPower: 0.8,
+            isJetpackActive: false,
+            facingRight: true,
+            onGround: false,
+            emotion: '😊',
+            emotionTimer: 0,
+            canShoot: true,
+            shootCooldown: 0
+        };
+        
+        // Masyvai
+        const projectiles = [];
+        const enemies = [];
+        const obstacles = [];
+        const platforms = [];
+        const coins = [];
+        const particles = [];
+        const bones = []; // Kaulai
+        const collectibles = []; // Žvaigždutės, deimantai ir kt.
+        const buildings = []; // Pastatai fone
+        
+        // Klavišai
+        const keys = {};
+        
+        // Event listeners
+        window.addEventListener('keydown', (e) => {
+            // Jei žaidimas baigtas - Space arba F perkrauna
+            if (game.gameOver) {
+                if (e.code === 'Space' || e.code === 'KeyF') {
+                    e.preventDefault();
+                    location.reload();
+                }
+                return;
+            }
+            
+            // Jei lygis užbaigtas - Space arba F pradeda kitą lygį
+            if (game.levelComplete) {
+                if (e.code === 'Space' || e.code === 'KeyF') {
+                    e.preventDefault();
+                    startNextLevel();
+                }
+                return;
+            }
+            
+            keys[e.code] = true;
+            if (e.code === 'Space') {
+                e.preventDefault();
+                player.isJetpackActive = true;
+            }
+            if (e.code === 'KeyF' && player.canShoot) {
+                e.preventDefault();
+                shoot();
+            }
+        });
+        
+        window.addEventListener('keyup', (e) => {
+            keys[e.code] = false;
+            if (e.code === 'Space') {
+                player.isJetpackActive = false;
+            }
+        });
+        
+        // Dalelė
+        class Particle {
+            constructor(x, y, velocityX, velocityY, size, color, lifetime) {
+                this.x = x;
+                this.y = y;
+                this.velocityX = velocityX;
+                this.velocityY = velocityY;
+                this.size = size;
+                this.color = color;
+                this.lifetime = lifetime;
+                this.maxLifetime = lifetime;
+                this.alpha = 1;
+            }
+            
+            update() {
+                this.x += this.velocityX;
+                this.y += this.velocityY;
+                this.velocityY += 0.2;
+                this.lifetime--;
+                this.alpha = this.lifetime / this.maxLifetime;
+                return this.lifetime > 0;
+            }
+            
+            draw() {
+                ctx.save();
+                ctx.globalAlpha = this.alpha;
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                ctx.arc(this.x - camera.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+        
+        // Projektilis
+        class Projectile {
+            constructor(x, y, direction, type, shootingFromGround) {
+                this.x = x;
+                this.y = y;
+                this.startX = x; // Pradinė pozicija
+                this.direction = direction;
+                this.type = type;
+                this.size = type === 'apple' ? 20 : 15;
+                this.speed = 12;
+                this.shootingFromGround = shootingFromGround;
+                this.velocityX = this.direction * this.speed;
+                this.maxDistance = 500; // Maksimalus atstumas - 500px
+                
+                // Jei šaudo iš žemės - tiesiai, jei iš oro - šiek tiek į viršų
+                if (shootingFromGround) {
+                    this.velocityY = 0; // Visiškai tiesiai!
+                    this.hasGravity = false;
+                } else {
+                    this.velocityY = -2;
+                    this.hasGravity = true;
+                }
+                
+                this.lifetime = 0;
+            }
+            
+            update() {
+                this.x += this.velocityX;
+                this.y += this.velocityY;
+                
+                // Gravitacija tik jei šauta iš oro
+                if (this.hasGravity) {
+                    this.velocityY += 0.2;
+                }
+                
+                this.lifetime++;
+                
+                // Apskaičiuoti nuskridusį atstumą
+                const distanceTraveled = Math.abs(this.x - this.startX);
+                
+                // Projektilis išnyksta jei:
+                // - Nuskrido per toli (500px)
+                // - Nukrito žemiau žemės
+                // - Nuskrido per aukštai
+                return distanceTraveled < this.maxDistance && 
+                       this.y < game.groundY + 100 && 
+                       this.y > -100;
+            }
+            
+            draw() {
+                const screenX = this.x - camera.x;
+                if (screenX < -50 || screenX > canvas.width + 50) return;
+                
+                // Jei tiesus šūvis - šviečia
+                if (!this.hasGravity) {
+                    ctx.save();
+                    ctx.shadowColor = '#FFD700';
+                    ctx.shadowBlur = 10;
+                }
+                
+                ctx.font = `${this.size * 2}px Arial`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(this.type === 'apple' ? '🍎' : '🫐', screenX, this.y);
+                
+                // Tiesios trajektorijos indikatorius
+                if (!this.hasGravity && this.lifetime < 20) {
+                    ctx.strokeStyle = '#FFD700';
+                    ctx.lineWidth = 2;
+                    ctx.setLineDash([5, 5]);
+                    ctx.beginPath();
+                    ctx.moveTo(screenX, this.y);
+                    ctx.lineTo(screenX + this.direction * 100, this.y);
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+                }
+                
+                if (!this.hasGravity) {
+                    ctx.restore();
+                }
+            }
+        }
+        
+        // Priešas
+        class Enemy {
+            constructor(x, type) {
+                this.x = x;
+                this.y = game.groundY - 60;
+                this.type = type;
+                this.width = 50;
+                this.height = 60;
+                this.speed = this.getSpeed();
+                this.velocityX = -this.speed;
+                this.velocityY = 0;
+                this.health = this.getHealth();
+                this.dead = false;
+                this.facingRight = false;
+                this.jumpTimer = 0;
+                this.friendly = false; // Ar draugiškas (tik šunys)
+                this.attackCooldown = 0; // Atakos cooldown
+            }
+            
+            getSpeed() {
+                switch(this.type) {
+                    case 'dog': return 3;
+                    case 'granny': return 1.5;
+                    case 'thief': return 2.5;
+                    case 'superThief': return 4;
+                    default: return 2;
+                }
+            }
+            
+            getHealth() {
+                switch(this.type) {
+                    case 'dog': return 1;
+                    case 'granny': return 2;
+                    case 'thief': return 2;
+                    case 'superThief': return 3;
+                    default: return 1;
+                }
+            }
+            
+            getEmoji() {
+                switch(this.type) {
+                    case 'dog': return '🐕';
+                    case 'granny': return '👵';
+                    case 'thief': return '🥷';
+                    case 'superThief': return '🦹';
+                    default: return '👾';
+                }
+            }
+            
+            update() {
+                // Jei draugiškas šuo
+                if (this.friendly && this.type === 'dog') {
+                    // Seka žaidėją bet iš šono
+                    const distanceToPlayer = player.x - this.x;
+                    const desiredDistance = 100; // Nori būti 100px už žaidėjo
+                    
+                    if (Math.abs(distanceToPlayer - desiredDistance) > 50) {
+                        if (distanceToPlayer > desiredDistance) {
+                            this.velocityX = this.speed * 1.5;
+                            this.facingRight = true;
+                        } else {
+                            this.velocityX = -this.speed * 1.5;
+                            this.facingRight = false;
+                        }
+                    } else {
+                        this.velocityX *= 0.9;
+                    }
+                    
+                    // Atakuoti priešus
+                    this.attackCooldown--;
+                    if (this.attackCooldown <= 0) {
+                        for (let enemy of enemies) {
+                            if (enemy !== this && !enemy.dead && !enemy.friendly) {
+                                const dx = enemy.x - this.x;
+                                const dy = enemy.y - this.y;
+                                const distance = Math.sqrt(dx * dx + dy * dy);
+                                
+                                if (distance < 80) {
+                                    // Atakuoti!
+                                    enemy.hit();
+                                    this.attackCooldown = 30;
+                                    
+                                    // Šokti ant priešo
+                                    if (this.y >= game.groundY - this.height - 5) {
+                                        this.velocityY = -10;
+                                    }
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                    
+                    // Šokinėti džiaugsmingai
+                    if (this.jumpTimer <= 0 && Math.random() < 0.03 && this.y >= game.groundY - this.height - 5) {
+                        this.velocityY = -12;
+                        this.jumpTimer = 60;
+                    }
+                } else {
+                    // AI - seka žaidėją (priešiška AI)
+                    const distanceToPlayer = player.x - this.x;
+                    
+                    if (Math.abs(distanceToPlayer) < 300) {
+                        // Artėja prie žaidėjo
+                        if (distanceToPlayer > 0) {
+                            this.velocityX = this.speed;
+                            this.facingRight = true;
+                        } else {
+                            this.velocityX = -this.speed;
+                            this.facingRight = false;
+                        }
+                        
+                        // Šuo ir ypatingi vagys gali šokinėti
+                        if ((this.type === 'dog' || this.type === 'superThief') && this.jumpTimer <= 0) {
+                            if (Math.random() < 0.02 && this.y >= game.groundY - this.height - 5) {
+                                this.velocityY = -12;
+                                this.jumpTimer = 60;
+                            }
+                        }
+                    } else {
+                        this.velocityX *= 0.95;
+                    }
+                }
+                
+                this.jumpTimer--;
+                
+                // Gravitacija
+                this.velocityY += game.gravity;
+                
+                // Atnaujinti poziciją
+                this.x += this.velocityX;
+                this.y += this.velocityY;
+                
+                // Žemės patikrinimas
+                if (this.y >= game.groundY - this.height) {
+                    this.y = game.groundY - this.height;
+                    this.velocityY = 0;
+                }
+                
+                // Platformų patikrinimas
+                for (let platform of platforms) {
+                    if (this.velocityY >= 0 &&
+                        this.y + this.height >= platform.y &&
+                        this.y + this.height <= platform.y + 15 &&
+                        this.x + this.width > platform.x + 5 &&
+                        this.x < platform.x + platform.width - 5) {
+                        this.y = platform.y - this.height;
+                        this.velocityY = 0;
+                    }
+                }
+                
+                return !this.dead && this.x > camera.x - 200 && this.x < camera.x + canvas.width + 200;
+            }
+            
+            draw() {
+                const screenX = this.x - camera.x;
+                if (screenX < -100 || screenX > canvas.width + 100) return;
+                
+                ctx.save();
+                
+                // Kūnas - žalias jei draugiškas
+                if (this.friendly) {
+                    ctx.fillStyle = '#32CD32'; // Žalias
+                    
+                    // Švytėjimas
+                    ctx.shadowColor = '#00FF00';
+                    ctx.shadowBlur = 10;
+                } else {
+                    ctx.fillStyle = this.type === 'superThief' ? '#8B008B' : '#FF6347';
+                }
+                ctx.fillRect(screenX, this.y + 20, this.width, 35);
+                ctx.shadowBlur = 0;
+                
+                // Veidas - emoji
+                ctx.font = '40px Arial';
+                ctx.textAlign = 'center';
+                ctx.save();
+                ctx.translate(screenX + this.width/2, this.y + 15);
+                if (!this.facingRight) {
+                    ctx.scale(-1, 1);
+                }
+                ctx.fillText(this.getEmoji(), 0, 0);
+                ctx.restore();
+                
+                // Draugiško simbolis virš galvos
+                if (this.friendly) {
+                    ctx.font = '20px Arial';
+                    ctx.fillText('❤️', screenX + this.width/2, this.y - 10);
+                }
+                
+                // Kojos
+                ctx.strokeStyle = '#8B4513';
+                ctx.lineWidth = 4;
+                ctx.beginPath();
+                ctx.moveTo(screenX + 15, this.y + 55);
+                ctx.lineTo(screenX + 15, this.y + 60);
+                ctx.stroke();
+                
+                ctx.beginPath();
+                ctx.moveTo(screenX + 35, this.y + 55);
+                ctx.lineTo(screenX + 35, this.y + 60);
+                ctx.stroke();
+                
+                // Gyvybių indikatorius (tik priešams)
+                if (!this.friendly && this.health > 1) {
+                    for (let i = 0; i < this.health; i++) {
+                        ctx.fillStyle = 'red';
+                        ctx.fillRect(screenX + i * 12, this.y - 10, 10, 5);
+                    }
+                }
+                
+                ctx.restore();
+            }
+            
+            hit() {
+                this.health--;
+                if (this.health <= 0) {
+                    this.dead = true;
+                    
+                    // Sprogimo efektas
+                    for (let i = 0; i < 20; i++) {
+                        particles.push(new Particle(
+                            this.x + this.width/2,
+                            this.y + this.height/2,
+                            (Math.random() - 0.5) * 10,
+                            (Math.random() - 0.5) * 10,
+                            Math.random() * 5 + 3,
+                            '#FF6347',
+                            30
+                        ));
+                    }
+                    
+                    // Numesti monetą
+                    coins.push(new Coin(this.x + this.width/2, this.y + this.height/2));
+                    
+                    game.score += 50;
+                    setEmotion('😎', 30);
+                    return true;
+                }
+                return false;
+            }
+        }
+        
+        // Kliūtis
+        class Obstacle {
+            constructor(x, type) {
+                this.x = x;
+                this.y = game.groundY;
+                this.type = type;
+                this.width = type === 'spike' ? 40 : 60;
+                this.height = type === 'spike' ? 30 : 50;
+            }
+            
+            draw() {
+                const screenX = this.x - camera.x;
+                if (screenX < -100 || screenX > canvas.width + 100) return;
+                
+                if (this.type === 'spike') {
+                    // Dygliai
+                    ctx.fillStyle = '#808080';
+                    ctx.beginPath();
+                    ctx.moveTo(screenX, this.y);
+                    ctx.lineTo(screenX + this.width/2, this.y - this.height);
+                    ctx.lineTo(screenX + this.width, this.y);
+                    ctx.fill();
+                    
+                    // Šešėlis
+                    ctx.strokeStyle = '#555';
+                    ctx.lineWidth = 2;
+                    ctx.stroke();
+                } else {
+                    // Akmuo
+                    ctx.fillStyle = '#696969';
+                    ctx.fillRect(screenX, this.y - this.height, this.width, this.height);
+                    ctx.strokeStyle = '#555';
+                    ctx.lineWidth = 3;
+                    ctx.strokeRect(screenX, this.y - this.height, this.width, this.height);
+                }
+            }
+            
+            checkCollision(entity) {
+                return entity.x + entity.width > this.x &&
+                       entity.x < this.x + this.width &&
+                       entity.y + entity.height > this.y - this.height &&
+                       entity.y < this.y;
+            }
+        }
+        
+        // Platforma
+        class Platform {
+            constructor(x, y, width) {
+                this.x = x;
+                this.y = y;
+                this.width = width;
+                this.height = 20;
+            }
+            
+            draw() {
+                const screenX = this.x - camera.x;
+                if (screenX < -200 || screenX > canvas.width + 200) return;
+                
+                ctx.fillStyle = '#8B4513';
+                ctx.fillRect(screenX, this.y, this.width, this.height);
+                ctx.strokeStyle = '#654321';
+                ctx.lineWidth = 3;
+                ctx.strokeRect(screenX, this.y, this.width, this.height);
+            }
+        }
+        
+        // Moneta
+        class Coin {
+            constructor(x, y) {
+                this.x = x;
+                this.y = y;
+                this.size = 20;
+                this.velocityY = -5;
+                this.lifetime = 120;
+                this.rotation = 0;
+            }
+            
+            update() {
+                this.y += this.velocityY;
+                this.velocityY += 0.3;
+                this.rotation += 0.1;
+                this.lifetime--;
+                
+                // Patikrinti ar žaidėjas surinko
+                const dx = this.x - player.x;
+                const dy = this.y - player.y;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+                
+                if (distance < 40) {
+                    game.money += 10;
+                    setEmotion('🤑', 30);
+                    updateUI();
+                    return false;
+                }
+                
+                return this.lifetime > 0;
+            }
+            
+            draw() {
+                const screenX = this.x - camera.x;
+                if (screenX < -50 || screenX > canvas.width + 50) return;
+                
+                ctx.save();
+                ctx.translate(screenX, this.y);
+                ctx.rotate(this.rotation);
+                ctx.font = '30px Arial';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('💰', 0, 0);
+                ctx.restore();
+            }
+        }
+        
+        // Kaulas
+        class Bone {
+            constructor(x, y) {
+                this.x = x;
+                this.y = y;
+                this.size = 25;
+                this.floatOffset = Math.random() * Math.PI * 2;
+                this.collected = false;
+            }
+            
+            update() {
+                this.floatOffset += 0.05;
+                this.y += Math.sin(this.floatOffset) * 0.5;
+                
+                // Patikrinti ar žaidėjas surinko
+                const dx = this.x - player.x;
+                const dy = this.y - player.y;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+                
+                if (distance < 50) {
+                    if (!this.collected) {
+                        this.collected = true;
+                        activateBone();
+                        return false;
+                    }
+                }
+                
+                return true;
+            }
+            
+            draw() {
+                const screenX = this.x - camera.x;
+                if (screenX < -100 || screenX > canvas.width + 100) return;
+                
+                // Švytėjimas
+                ctx.save();
+                ctx.shadowColor = '#FFD700';
+                ctx.shadowBlur = 20;
+                
+                // Kaulas
+                ctx.font = '50px Arial';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('🦴', screenX, this.y + Math.sin(this.floatOffset) * 5);
+                
+                // Tekstas virš
+                ctx.shadowBlur = 0;
+                ctx.font = 'bold 16px Arial';
+                ctx.fillStyle = '#FFD700';
+                ctx.strokeStyle = '#000';
+                ctx.lineWidth = 3;
+                ctx.strokeText('KAULAS!', screenX, this.y - 40);
+                ctx.fillText('KAULAS!', screenX, this.y - 40);
+                
+                ctx.restore();
+            }
+        }
+        
+        // Pastatas
+        class Building {
+            constructor(x, height, width) {
+                this.x = x;
+                this.width = width;
+                this.height = height;
+                this.y = game.groundY - height;
+                this.color = ['#8B7355', '#A0826D', '#B8936E', '#6B5D52'][Math.floor(Math.random() * 4)];
+                this.windowRows = Math.floor(height / 60);
+                this.windowCols = Math.floor(width / 50);
+                this.windows = [];
+                
+                // Sukurti langus
+                for (let row = 0; row < this.windowRows; row++) {
+                    for (let col = 0; col < this.windowCols; col++) {
+                        const hasCouple = Math.random() < 0.15; // 15% šansų, kad bus įsimylėjeliai
+                        const isLit = Math.random() > 0.3; // 70% šansų, kad langas šviečia
+                        this.windows.push({
+                            x: this.x + col * 50 + 15,
+                            y: this.y + row * 60 + 15,
+                            hasCouple: hasCouple,
+                            isLit: isLit, // Ar langas šviečia - FIKSUOTA reikšmė
+                            coupleEmoji: hasCouple ? ['💑', '👫', '💏', '🥰'][Math.floor(Math.random() * 4)] : null,
+                            animOffset: Math.random() * Math.PI * 2
+                        });
+                    }
+                }
+            }
+            
+            draw() {
+                const screenX = this.x - camera.x * 0.5; // Paralakso efektas
+                
+                if (screenX + this.width < -100 || screenX > canvas.width + 100) return;
+                
+                // Pastato siluetas
+                ctx.fillStyle = this.color;
+                ctx.fillRect(screenX, this.y, this.width, this.height);
+                
+                // Pastato kontūras
+                ctx.strokeStyle = '#000';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(screenX, this.y, this.width, this.height);
+                
+                // Langai
+                for (let window of this.windows) {
+                    const winX = window.x - camera.x * 0.5;
+                    const winY = window.y;
+                    
+                    // Lango fonas - FIKSUOTAS, nemirksėja
+                    if (window.hasCouple || window.isLit) {
+                        // Šviečiantis langas
+                        ctx.fillStyle = '#FFE4B5';
+                    } else {
+                        // Tamsus langas
+                        ctx.fillStyle = '#4A4A4A';
+                    }
+                    ctx.fillRect(winX, winY, 20, 30);
+                    
+                    // Lango rėmas
+                    ctx.strokeStyle = '#333';
+                    ctx.lineWidth = 1;
+                    ctx.strokeRect(winX, winY, 20, 30);
+                    
+                    // Įsimylėjeliai lange
+                    if (window.hasCouple) {
+                        window.animOffset += 0.02;
+                        const offset = Math.sin(window.animOffset) * 2;
+                        
+                        ctx.font = '16px Arial';
+                        ctx.textAlign = 'center';
+                        ctx.fillText(window.coupleEmoji, winX + 10, winY + 15 + offset);
+                        
+                        // Širdutės kartais (bet ne kiekvieną frame!)
+                        // Naudojame animOffset, kad būtų stabiliau
+                        if (Math.sin(window.animOffset * 0.5) > 0.95) {
+                            ctx.font = '12px Arial';
+                            ctx.fillText('❤️', winX + 10, winY - 5);
+                        }
+                    }
+                }
+            }
+        }
+        
+        // Kolekcionuojamas daiktas
+        class Collectible {
+            constructor(x, y, type) {
+                this.x = x;
+                this.y = y;
+                this.type = type; // 'coin', 'star', 'diamond', 'heart'
+                this.size = 25;
+                this.floatOffset = Math.random() * Math.PI * 2;
+                this.rotation = 0;
+                this.collected = false;
+            }
+            
+            getValue() {
+                switch(this.type) {
+                    case 'coin': return { money: 5, score: 10 };
+                    case 'star': return { money: 10, score: 25 };
+                    case 'diamond': return { money: 25, score: 50 };
+                    case 'heart': return { money: 0, score: 0, health: 1 };
+                    default: return { money: 5, score: 10 };
+                }
+            }
+            
+            getEmoji() {
+                switch(this.type) {
+                    case 'coin': return '🪙';
+                    case 'star': return '⭐';
+                    case 'diamond': return '💎';
+                    case 'heart': return '❤️';
+                    default: return '🪙';
+                }
+            }
+            
+            update() {
+                this.floatOffset += 0.05;
+                this.rotation += 0.1;
+                
+                // Patikrinti ar žaidėjas surinko
+                const dx = this.x - player.x;
+                const dy = this.y - player.y;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+                
+                if (distance < 40 && !this.collected) {
+                    this.collected = true;
+                    const value = this.getValue();
+                    
+                    if (value.money > 0) {
+                        game.money += value.money;
+                    }
+                    if (value.score > 0) {
+                        game.score += value.score;
+                    }
+                    if (value.health > 0 && game.health < game.maxHealth) {
+                        game.health += value.health;
+                        setEmotion('😍', 30);
+                    } else if (value.money > 0) {
+                        setEmotion('🤑', 20);
+                    }
+                    
+                    // Atnaujinti skaičiuokles
+                    if (this.type === 'coin') game.coinsCollected++;
+                    if (this.type === 'star') game.starsCollected++;
+                    if (this.type === 'diamond') game.diamondsCollected++;
+                    
+                    updateUI();
+                    
+                    // Efektas
+                    for (let i = 0; i < 10; i++) {
+                        particles.push(new Particle(
+                            this.x,
+                            this.y,
+                            (Math.random() - 0.5) * 5,
+                            (Math.random() - 0.5) * 5,
+                            Math.random() * 4 + 2,
+                            this.type === 'star' ? '#FFD700' : this.type === 'diamond' ? '#00FFFF' : '#FFD700',
+                            30
+                        ));
+                    }
+                    
+                    return false;
+                }
+                
+                return true;
+            }
+            
+            draw() {
+                const screenX = this.x - camera.x;
+                if (screenX < -100 || screenX > canvas.width + 100) return;
+                
+                ctx.save();
+                
+                // Švytėjimas pagal tipą
+                if (this.type === 'diamond') {
+                    ctx.shadowColor = '#00FFFF';
+                    ctx.shadowBlur = 15;
+                } else if (this.type === 'star') {
+                    ctx.shadowColor = '#FFD700';
+                    ctx.shadowBlur = 15;
+                } else if (this.type === 'heart') {
+                    ctx.shadowColor = '#FF69B4';
+                    ctx.shadowBlur = 15;
+                }
+                
+                ctx.translate(screenX, this.y + Math.sin(this.floatOffset) * 5);
+                ctx.rotate(this.rotation);
+                
+                ctx.font = '40px Arial';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(this.getEmoji(), 0, 0);
+                
+                ctx.restore();
+            }
+        }
+        
+        // Aktyvuoti kaulo efektą
+        function activateBone() {
+            game.hasBone = true;
+            game.boneTimer = 1800; // 30 sekundžių
+            
+            document.getElementById('boneStatus').style.display = 'block';
+            
+            // Visi šunys tampa draugiškais
+            enemies.forEach(enemy => {
+                if (enemy.type === 'dog' && !enemy.dead) {
+                    enemy.friendly = true;
+                    enemy.velocityY = -10; // Džiaugsmingai pašoka
+                }
+            });
+            
+            setEmotion('😍', 60);
+            
+            // Efektas
+            for (let i = 0; i < 30; i++) {
+                particles.push(new Particle(
+                    player.x + player.width/2,
+                    player.y + player.height/2,
+                    (Math.random() - 0.5) * 8,
+                    (Math.random() - 0.5) * 8,
+                    Math.random() * 5 + 3,
+                    '#FFD700',
+                    40
+                ));
+            }
+        }
+        
+        // Sukurti jetpack dūmus
+        function createJetpackSmoke() {
+            const smokeX = player.x + player.width / 2;
+            const smokeY = player.y + player.height - 10;
+            
+            for (let i = 0; i < 2; i++) {
+                particles.push(new Particle(
+                    smokeX + (Math.random() - 0.5) * 15,
+                    smokeY + (Math.random() - 0.5) * 5,
+                    (Math.random() - 0.5) * 2,
+                    Math.random() * 2 + 1,
+                    Math.random() * 8 + 5,
+                    ['#FFD700', '#FFA500', '#FF6347'][Math.floor(Math.random() * 3)],
+                    25
+                ));
+            }
+        }
+        
+        // Šaudyti
+        function shoot() {
+            if (!player.canShoot) return;
+            
+            const projectileX = player.x + (player.facingRight ? player.width : 0);
+            const projectileY = player.y + player.height / 2;
+            const direction = player.facingRight ? 1 : -1;
+            
+            // Perduoti ar šauna iš žemės
+            projectiles.push(new Projectile(
+                projectileX, 
+                projectileY, 
+                direction, 
+                game.currentWeapon,
+                player.onGround // Jei ant žemės - šaudo tiesiai!
+            ));
+            
+            player.canShoot = false;
+            player.shootCooldown = 20;
+            
+            setEmotion('😠', 15);
+        }
+        
+        // Pakeisti emociją
+        function setEmotion(emotion, duration = 30) {
+            player.emotion = emotion;
+            player.emotionTimer = duration;
+        }
+        
+        // Atnaujinti UI
+        function updateUI() {
+            document.getElementById('money').textContent = game.money;
+            document.getElementById('score').textContent = game.score;
+            document.getElementById('health').textContent = game.health;
+            document.getElementById('distance').textContent = Math.floor(game.distance / 50);
+            document.getElementById('level').textContent = game.level;
+            document.getElementById('coinCount').textContent = game.coinsCollected;
+            document.getElementById('starCount').textContent = game.starsCollected;
+            document.getElementById('diamondCount').textContent = game.diamondsCollected;
+        }
+        
+        // Užbaigti lygį
+        function completeLevel() {
+            game.levelComplete = true;
+            
+            // Apskaičiuoti šio lygio statistikas
+            const levelCoins = game.coinsCollected - levelStartCoins;
+            const levelStars = game.starsCollected - levelStartStars;
+            const levelDiamonds = game.diamondsCollected - levelStartDiamonds;
+            
+            // Rodyti pranešimą
+            document.getElementById('completedLevel').textContent = game.level;
+            document.getElementById('nextLevel').textContent = game.level + 1;
+            document.getElementById('levelCoins').textContent = levelCoins;
+            document.getElementById('levelStars').textContent = levelStars;
+            document.getElementById('levelDiamonds').textContent = levelDiamonds;
+            document.getElementById('levelComplete').style.display = 'block';
+            
+            // Bonus už lygį
+            game.score += game.level * 500;
+            game.money += game.level * 50;
+            
+            // Atkurti gyvybę
+            if (game.health < game.maxHealth) {
+                game.health++;
+            }
+            
+            setEmotion('🎉', 60);
+        }
+        
+        let levelStartCoins = 0;
+        let levelStartStars = 0;
+        let levelStartDiamonds = 0;
+        
+        // Pradėti kitą lygį
+        function startNextLevel() {
+            game.level++;
+            game.levelComplete = false;
+            
+            // Paslėpti pranešimą
+            document.getElementById('levelComplete').style.display = 'none';
+            
+            // Grąžinti žaidėją į pradžią
+            player.x = 200;
+            player.y = game.groundY - player.height;
+            player.velocityX = 0;
+            player.velocityY = 0;
+            camera.x = 0;
+            camera.targetX = 0;
+            
+            // Išvalyti projektilus ir monetas
+            projectiles.length = 0;
+            coins.length = 0;
+            particles.length = 0;
+            bones.length = 0; // Išvalyti ir kauliukus
+            collectibles.length = 0; // Išvalyti kolekcionuojamus daiktus
+            
+            // Išjungti kaulo efektą
+            game.hasBone = false;
+            game.boneTimer = 0;
+            document.getElementById('boneStatus').style.display = 'none';
+            
+            // Išsaugoti pradinius surinkimų skaičius
+            levelStartCoins = game.coinsCollected;
+            levelStartStars = game.starsCollected;
+            levelStartDiamonds = game.diamondsCollected;
+            
+            // Generuoti naują lygį
+            generateLevel();
+            updateUI();
+            
+            setEmotion('😊', 30);
+        }
+        
+        // Prarasti gyvybę
+        function loseHealth() {
+            if (game.invincible) return;
+            
+            game.health--;
+            updateUI();
+            
+            if (game.health <= 0) {
+                gameOver();
+                return;
+            }
+            
+            // Neperšaunama būsena
+            game.invincible = true;
+            game.invincibleTimer = 120;
+            setEmotion('😱', 60);
+        }
+        
+        // Žaidimo pabaiga
+        function gameOver() {
+            game.gameOver = true;
+            document.getElementById('finalLevel').textContent = game.level;
+            document.getElementById('finalScore').textContent = game.score;
+            document.getElementById('finalMoney').textContent = game.money;
+            document.getElementById('finalDistance').textContent = Math.floor(game.distance / 50);
+            document.getElementById('finalCoins').textContent = game.coinsCollected;
+            document.getElementById('finalStars').textContent = game.starsCollected;
+            document.getElementById('finalDiamonds').textContent = game.diamondsCollected;
+            document.getElementById('gameOver').style.display = 'block';
+        }
+        
+        // Atnaujinti kamerą
+        function updateCamera() {
+            // Kamera seka žaidėją horizontaliai
+            camera.targetX = player.x - canvas.width / 3;
+            camera.targetX = Math.max(0, camera.targetX);
+            camera.targetX = Math.min(game.worldWidth - canvas.width, camera.targetX);
+            
+            camera.x += (camera.targetX - camera.x) * camera.smoothness;
+        }
+        
+        // Piešti žaidėją
+        function drawPlayer() {
+            const screenX = player.x - camera.x;
+            
+            // Mirksėjimas jei neperšaunamas
+            if (game.invincible && Math.floor(game.invincibleTimer / 5) % 2 === 0) {
+                ctx.globalAlpha = 0.5;
+            }
+            
+            ctx.save();
+            
+            // Kūnas
+            ctx.fillStyle = '#4169E1';
+            ctx.fillRect(screenX + 10, player.y + 25, 20, 25);
+            
+            // Kojos
+            ctx.strokeStyle = '#4169E1';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(screenX + 15, player.y + 50);
+            ctx.lineTo(screenX + 12, player.y + 60);
+            ctx.stroke();
+            
+            ctx.beginPath();
+            ctx.moveTo(screenX + 25, player.y + 50);
+            ctx.lineTo(screenX + 28, player.y + 60);
+            ctx.stroke();
+            
+            // Rankos
+            ctx.beginPath();
+            ctx.moveTo(screenX + 12, player.y + 30);
+            ctx.lineTo(screenX + (player.facingRight ? 5 : 7), player.y + 40);
+            ctx.stroke();
+            
+            ctx.beginPath();
+            ctx.moveTo(screenX + 28, player.y + 30);
+            ctx.lineTo(screenX + (player.facingRight ? 35 : 33), player.y + 40);
+            ctx.stroke();
+            
+            // Jetpack
+            if (player.isJetpackActive || !player.onGround) {
+                ctx.fillStyle = '#808080';
+                ctx.fillRect(screenX + 8, player.y + 27, 6, 15);
+                ctx.fillRect(screenX + 26, player.y + 27, 6, 15);
+            }
+            
+            // Veidas - emoji
+            ctx.font = '30px Arial';
+            ctx.textAlign = 'center';
+            ctx.save();
+            ctx.translate(screenX + 20, player.y + 12);
+            if (!player.facingRight) {
+                ctx.scale(-1, 1);
+            }
+            ctx.fillText(player.emotion, 0, 0);
+            ctx.restore();
+            
+            ctx.restore();
+            ctx.globalAlpha = 1;
+        }
+        
+        // Piešti foną
+        function drawBackground() {
+            // Dangus
+            const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+            gradient.addColorStop(0, '#87CEEB');
+            gradient.addColorStop(1, '#E0F6FF');
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // Debesys
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.6)';
+            for (let i = 0; i < 10; i++) {
+                const x = (i * 300 - camera.x * 0.3) % (canvas.width + 200) - 100;
+                const y = 50 + i * 30;
+                
+                ctx.beginPath();
+                ctx.ellipse(x, y, 60, 30, 0, 0, Math.PI * 2);
+                ctx.ellipse(x - 30, y, 40, 25, 0, 0, Math.PI * 2);
+                ctx.ellipse(x + 30, y, 40, 25, 0, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            
+            // Pastatai fone (paralakso efektas)
+            for (let building of buildings) {
+                building.draw();
+            }
+            
+            // Žemė
+            ctx.fillStyle = '#8B7355';
+            ctx.fillRect(0, game.groundY, canvas.width, canvas.height - game.groundY);
+            
+            // Žolė
+            ctx.fillStyle = '#228B22';
+            ctx.fillRect(0, game.groundY, canvas.width, 10);
+        }
+        
+        // Piešti lygio pabaigos liniją
+        function drawFinishLine() {
+            const finishX = game.worldWidth - camera.x;
+            
+            if (finishX > -100 && finishX < canvas.width + 100) {
+                // Šachmatų lenta pabaigai
+                ctx.fillStyle = '#000';
+                ctx.fillRect(finishX - 20, 0, 40, canvas.height);
+                
+                for (let y = 0; y < canvas.height; y += 40) {
+                    for (let x = 0; x < 2; x++) {
+                        if ((Math.floor(y / 40) + x) % 2 === 0) {
+                            ctx.fillStyle = '#FFF';
+                        } else {
+                            ctx.fillStyle = '#000';
+                        }
+                        ctx.fillRect(finishX - 20 + x * 20, y, 20, 20);
+                    }
+                }
+                
+                // Ženklas
+                ctx.save();
+                ctx.translate(finishX, 100);
+                ctx.font = 'bold 40px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillStyle = '#FFD700';
+                ctx.strokeStyle = '#000';
+                ctx.lineWidth = 3;
+                ctx.strokeText('🏁 FINIŠAS', 0, 0);
+                ctx.fillText('🏁 FINIŠAS', 0, 0);
+                
+                ctx.font = '20px Arial';
+                const distance = Math.floor((game.worldWidth - player.x) / 50);
+                if (distance > 0) {
+                    ctx.strokeText(`${distance}m`, 0, 40);
+                    ctx.fillText(`${distance}m`, 0, 40);
+                }
+                ctx.restore();
+            }
+        }
+        
+        // Generuoti lygį
+        function generateLevel() {
+            // Išvalyti masyvus
+            platforms.length = 0;
+            obstacles.length = 0;
+            enemies.length = 0;
+            bones.length = 0;
+            collectibles.length = 0;
+            buildings.length = 0;
+            
+            // Generuoti pastatus fone
+            let buildingX = 0;
+            while (buildingX < game.worldWidth + 500) {
+                const width = Math.random() * 150 + 100;
+                const height = Math.random() * 250 + 150;
+                buildings.push(new Building(buildingX, height, width));
+                buildingX += width + Math.random() * 100 + 50;
+            }
+            
+            let currentX = 500;
+            
+            // Platformų skaičius didėja su lygiu
+            const platformCount = 50 + game.level * 10;
+            for (let i = 0; i < platformCount; i++) {
+                const x = currentX + Math.random() * 200 + 100;
+                const y = game.groundY - Math.random() * 200 - 100;
+                const width = Math.random() * 150 + 100;
+                platforms.push(new Platform(x, y, width));
+                currentX = x + width;
+            }
+            
+            // Kliūčių skaičius didėja su lygiu
+            currentX = 600;
+            const obstacleCount = 30 + game.level * 8;
+            for (let i = 0; i < obstacleCount; i++) {
+                const x = currentX + Math.random() * 250 + 150;
+                const type = Math.random() > 0.5 ? 'spike' : 'rock';
+                obstacles.push(new Obstacle(x, type));
+                currentX = x + 100;
+            }
+            
+            // PRIEŠAI - TOLYGIAI PASKIRSTYTI per VISĄ LYGIO PLOTĮ
+            const enemyTypes = ['dog', 'granny', 'thief', 'superThief'];
+            const enemyCount = 80 + game.level * 40;
+            
+            // Paskirstyti priešus TOLYGIAI nuo 500px iki worldWidth - 500px
+            const startX = 500;
+            const endX = game.worldWidth - 500;
+            const totalDistance = endX - startX;
+            
+            for (let i = 0; i < enemyCount; i++) {
+                // Tolygus paskirstymas per visą lygio plotį
+                const baseX = startX + (totalDistance * i / enemyCount);
+                // Pridėti nedidelį atsitiktinumą (±50px)
+                const x = baseX + (Math.random() - 0.5) * 100;
+                
+                // DAUGIAU ŠUNIUKŲ! 🐕
+                let type;
+                const rand = Math.random();
+                if (game.level === 1) {
+                    // Lygis 1: DAUG šunų
+                    if (rand < 0.50) type = 'dog'; // 50% šunų!
+                    else if (rand < 0.75) type = 'granny';
+                    else if (rand < 0.92) type = 'thief';
+                    else type = 'superThief';
+                } else if (game.level === 2) {
+                    // Lygis 2: Vis dar daug šunų
+                    if (rand < 0.40) type = 'dog'; // 40% šunų
+                    else if (rand < 0.60) type = 'granny';
+                    else if (rand < 0.85) type = 'thief';
+                    else type = 'superThief';
+                } else {
+                    // Lygis 3+: Mažiau šunų, bet vis dar nemažai
+                    if (rand < 0.30) type = 'dog'; // 30% šunų
+                    else if (rand < 0.45) type = 'granny';
+                    else if (rand < 0.75) type = 'thief';
+                    else type = 'superThief';
+                }
+                
+                enemies.push(new Enemy(x, type));
+            }
+            
+            // KOLEKCIONUOJAMI DAIKTAI - DAUG ir TOLYGIAI!
+            
+            // Monetos 🪙 - Labai daug!
+            const coinCount = 100 + game.level * 20;
+            for (let i = 0; i < coinCount; i++) {
+                const x = 400 + Math.random() * (game.worldWidth - 800);
+                const y = game.groundY - 50 - Math.random() * 350;
+                collectibles.push(new Collectible(x, y, 'coin'));
+            }
+            
+            // Žvaigždutės ⭐ - Vidutiniškai
+            const starCount = 40 + game.level * 10;
+            for (let i = 0; i < starCount; i++) {
+                const x = 400 + Math.random() * (game.worldWidth - 800);
+                const y = game.groundY - 100 - Math.random() * 300;
+                collectibles.push(new Collectible(x, y, 'star'));
+            }
+            
+            // Deimantai 💎 - Rečiau
+            const diamondCount = 15 + game.level * 5;
+            for (let i = 0; i < diamondCount; i++) {
+                const x = 800 + Math.random() * (game.worldWidth - 1600);
+                const y = game.groundY - 150 - Math.random() * 250;
+                collectibles.push(new Collectible(x, y, 'diamond'));
+            }
+            
+            // Širdys ❤️ - Labai retai
+            const heartCount = 3 + Math.floor(game.level / 2);
+            for (let i = 0; i < heartCount; i++) {
+                const x = 1000 + Math.random() * (game.worldWidth - 2000);
+                const y = game.groundY - 180 - Math.random() * 200;
+                collectibles.push(new Collectible(x, y, 'heart'));
+            }
+            
+            // Generuoti kauliukus (3-5 per lygį)
+            const boneCount = 3 + Math.floor(game.level / 2);
+            for (let i = 0; i < boneCount; i++) {
+                const x = 1000 + (game.worldWidth - 2000) * (i / boneCount) + Math.random() * 400;
+                const y = game.groundY - 150 - Math.random() * 100;
+                bones.push(new Bone(x, y));
+            }
+            
+            console.log(`
+🎮 Lygis ${game.level} sugeneruotas!
+👾 Priešų: ${enemyCount} (šunų ~${Math.floor(enemyCount * (game.level === 1 ? 0.5 : game.level === 2 ? 0.4 : 0.3))})
+   Paskirstyti nuo ${startX}px iki ${endX}px (per ${totalDistance}px)
+📦 Platformų: ${platformCount}
+🚧 Kliūčių: ${obstacleCount}
+🦴 Kaulų: ${boneCount}
+🪙 Monetų: ${coinCount}
+⭐ Žvaigždučių: ${starCount}
+💎 Deimantų: ${diamondCount}
+❤️ Širdžių: ${heartCount}
+🏢 Pastatų: ${buildings.length}
+            `);
+        }
+        
+        // Pagrindinė žaidimo ciklas
+        function gameLoop() {
+            // Išvalyti ekraną
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // Piešti foną
+            drawBackground();
+            
+            if (game.gameOver) {
+                requestAnimationFrame(gameLoop);
+                return;
+            }
+            
+            if (game.levelComplete) {
+                // Tik piešti, neatnaujinti fizikos
+                for (let platform of platforms) {
+                    platform.draw();
+                }
+                for (let obstacle of obstacles) {
+                    obstacle.draw();
+                }
+                drawFinishLine();
+                for (let enemy of enemies) {
+                    if (!enemy.dead) {
+                        enemy.draw();
+                    }
+                }
+                drawPlayer();
+                
+                requestAnimationFrame(gameLoop);
+                return;
+            }
+            
+            // Judėjimas
+            if (keys['ArrowLeft'] || keys['KeyA']) {
+                player.velocityX = -player.speed;
+                player.facingRight = false;
+            } else if (keys['ArrowRight'] || keys['KeyD']) {
+                player.velocityX = player.speed;
+                player.facingRight = true;
+            } else {
+                player.velocityX *= 0.85;
+            }
+            
+            // Šuolis
+            if ((keys['ArrowUp'] || keys['KeyW']) && player.onGround) {
+                player.velocityY = -player.jumpPower;
+                player.onGround = false;
+                setEmotion('😲', 10);
+            }
+            
+            // Jetpack
+            if (player.isJetpackActive && keys['Space']) {
+                player.velocityY -= player.jetpackPower;
+                createJetpackSmoke();
+                setEmotion('🚀', 5);
+            }
+            
+            // Gravitacija
+            if (!player.onGround) {
+                player.velocityY += game.gravity;
+            }
+            
+            // Atnaujinti poziciją
+            player.x += player.velocityX;
+            player.y += player.velocityY;
+            
+            // Ribos
+            if (player.x < camera.x + 50) player.x = camera.x + 50;
+            if (player.x > game.worldWidth - player.width) player.x = game.worldWidth - player.width;
+            
+            // Viršutinė riba - neleisti skristi per aukštai
+            if (player.y < game.ceilingY) {
+                player.y = game.ceilingY;
+                player.velocityY = 0;
+            }
+            
+            // Žemės patikrinimas
+            player.onGround = false;
+            if (player.y >= game.groundY - player.height) {
+                player.y = game.groundY - player.height;
+                player.velocityY = 0;
+                player.onGround = true;
+            }
+            
+            // Platformų patikrinimas
+            for (let platform of platforms) {
+                if (player.velocityY >= 0 &&
+                    player.y + player.height >= platform.y &&
+                    player.y + player.height <= platform.y + 15 &&
+                    player.x + player.width > platform.x + 5 &&
+                    player.x < platform.x + platform.width - 5) {
+                    player.y = platform.y - player.height;
+                    player.velocityY = 0;
+                    player.onGround = true;
+                }
+            }
+            
+            // Šaudymo cooldown
+            if (!player.canShoot) {
+                player.shootCooldown--;
+                if (player.shootCooldown <= 0) {
+                    player.canShoot = true;
+                }
+            }
+            
+            // Neperšaunamumas
+            if (game.invincible) {
+                game.invincibleTimer--;
+                if (game.invincibleTimer <= 0) {
+                    game.invincible = false;
+                }
+            }
+            
+            // Emocijų laikmatis
+            if (player.emotionTimer > 0) {
+                player.emotionTimer--;
+            } else {
+                if (player.isJetpackActive) {
+                    player.emotion = '🚀';
+                } else if (!player.onGround) {
+                    player.emotion = '😃';
+                } else if (Math.abs(player.velocityX) > 1) {
+                    player.emotion = '🙂';
+                } else {
+                    player.emotion = '😊';
+                }
+            }
+            
+            // Atstumas
+            game.distance = Math.max(game.distance, player.x);
+            
+            // Patikrinti ar pasiekė lygio pabaigą
+            if (!game.levelComplete && player.x >= game.worldWidth - 100) {
+                completeLevel();
+            }
+            
+            // Atnaujinti kamerą
+            updateCamera();
+            
+            // Atnaujinti projektilus
+            for (let i = projectiles.length - 1; i >= 0; i--) {
+                if (!projectiles[i].update()) {
+                    projectiles.splice(i, 1);
+                    continue;
+                }
+                
+                // Patikrinti susidūrimą su priešais
+                for (let enemy of enemies) {
+                    if (!enemy.dead &&
+                        projectiles[i].x > enemy.x &&
+                        projectiles[i].x < enemy.x + enemy.width &&
+                        projectiles[i].y > enemy.y &&
+                        projectiles[i].y < enemy.y + enemy.height) {
+                        
+                        enemy.hit();
+                        projectiles.splice(i, 1);
+                        break;
+                    }
+                }
+            }
+            
+            // Atnaujinti priešus
+            for (let i = enemies.length - 1; i >= 0; i--) {
+                if (!enemies[i].update()) {
+                    enemies.splice(i, 1);
+                    continue;
+                }
+                
+                // Patikrinti susidūrimą su žaidėju (tik jei ne draugiškas)
+                if (!enemies[i].dead && !enemies[i].friendly &&
+                    player.x + player.width > enemies[i].x &&
+                    player.x < enemies[i].x + enemies[i].width &&
+                    player.y + player.height > enemies[i].y &&
+                    player.y < enemies[i].y + enemies[i].height) {
+                    loseHealth();
+                }
+            }
+            
+            // Patikrinti kliūtis
+            for (let obstacle of obstacles) {
+                if (obstacle.checkCollision(player)) {
+                    if (obstacle.type === 'spike') {
+                        loseHealth();
+                    }
+                }
+            }
+            
+            // Atnaujinti monetas
+            for (let i = coins.length - 1; i >= 0; i--) {
+                if (!coins[i].update()) {
+                    coins.splice(i, 1);
+                }
+            }
+            
+            // Atnaujinti kauliukus
+            for (let i = bones.length - 1; i >= 0; i--) {
+                if (!bones[i].update()) {
+                    bones.splice(i, 1);
+                }
+            }
+            
+            // Atnaujinti kolekcionuojamus daiktus
+            for (let i = collectibles.length - 1; i >= 0; i--) {
+                if (!collectibles[i].update()) {
+                    collectibles.splice(i, 1);
+                }
+            }
+            
+            // Kaulo timeris
+            if (game.hasBone) {
+                game.boneTimer--;
+                const secondsLeft = Math.ceil(game.boneTimer / 60);
+                document.getElementById('boneTime').textContent = secondsLeft;
+                
+                if (game.boneTimer <= 0) {
+                    game.hasBone = false;
+                    document.getElementById('boneStatus').style.display = 'none';
+                    
+                    // Visi draugiški šunys tampa neutraliais
+                    enemies.forEach(enemy => {
+                        if (enemy.type === 'dog' && enemy.friendly) {
+                            enemy.friendly = false;
+                        }
+                    });
+                }
+            }
+            
+            // Atnaujinti daleles
+            for (let i = particles.length - 1; i >= 0; i--) {
+                if (!particles[i].update()) {
+                    particles.splice(i, 1);
+                }
+            }
+            
+            // Piešti viską
+            for (let platform of platforms) {
+                platform.draw();
+            }
+            
+            for (let obstacle of obstacles) {
+                obstacle.draw();
+            }
+            
+            // Piešti finišo liniją
+            drawFinishLine();
+            
+            for (let particle of particles) {
+                particle.draw();
+            }
+            
+            for (let enemy of enemies) {
+                if (!enemy.dead) {
+                    enemy.draw();
+                }
+            }
+            
+            for (let projectile of projectiles) {
+                projectile.draw();
+            }
+            
+            for (let coin of coins) {
+                coin.draw();
+            }
+            
+            for (let bone of bones) {
+                bone.draw();
+            }
+            
+            for (let collectible of collectibles) {
+                collectible.draw();
+            }
+            
+            drawPlayer();
+            
+            // Lygio informacija viršuje centre
+            if (!game.gameOver) {
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
+                ctx.fillRect(canvas.width/2 - 150, 10, 300, 50);
+                ctx.fillStyle = '#FFD700';
+                ctx.font = 'bold 24px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText(`Lygis ${game.level} | Priešų: ${enemies.filter(e => !e.dead).length}`, canvas.width/2, 40);
+            }
+            
+            // Atnaujinti UI
+            updateUI();
+            
+            requestAnimationFrame(gameLoop);
+        }
+        
+        // Pradėti žaidimą
+        generateLevel();
+        updateUI();
+        gameLoop();
+    </script>
+</body>
+</html>
